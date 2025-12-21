@@ -1,0 +1,6 @@
+# Ignore all files in documents directory
+*
+
+# But keep the directory structure
+!.gitignore
+!.gitkeep

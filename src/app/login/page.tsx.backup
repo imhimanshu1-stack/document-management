@@ -1,0 +1,271 @@
+'use client';
+
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { LanguageSwitcher } from '@/components/language-switcher';
+import { FileText, Clock, ShieldCheck, LogIn, Mail, Lock, Loader2, Eye, EyeOff } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/secure-auth-context';
+import { useLanguage } from '@/contexts/language-context';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogClose,
+} from '@/components/ui/dialog';
+import { sendPasswordResetEmail } from '@/ai/flows/send-password-reset-email';
+
+function LoginContent() {
+  const { t } = useLanguage();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [isResetting, setIsResetting] = useState(false);
+  const [isResetDialogOpen, setResetDialogOpen] = useState(false);
+  const router = useRouter();
+  const { toast } = useToast();
+  const { login } = useAuth();
+
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoggingIn(true);
+    
+    try {
+      await login(email, password);
+      toast({
+        title: "Inicio de sesión exitoso",
+        description: "Bienvenido de vuelta.",
+      });
+      router.push('/dashboard');
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Error de inicio de sesión",
+        description: error instanceof Error ? error.message : "Credenciales incorrectas.",
+      });
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+  
+  const handlePasswordResetRequest = async () => {
+    if (!resetEmail) {
+        toast({
+            variant: "destructive",
+            title: t('userMenu.resetPassword.errorTitle'),
+            description: t('userMenu.resetPassword.emailRequired'),
+        });
+        return;
+    }
+    setIsResetting(true);
+    try {
+        const appUrl = window.location.origin;
+        // In a real app, you might pass SMTP config if it's user-configurable even for this.
+        // For now, it relies on environment variables, which is typical for a public-facing feature.
+        const result = await sendPasswordResetEmail({ email: resetEmail, appUrl });
+
+        if (result.success) {
+            toast({
+                title: t('userMenu.resetPassword.successTitle'),
+                description: t('userMenu.resetPassword.successDescription'),
+            });
+            setResetDialogOpen(false);
+            setResetEmail('');
+        } else {
+            throw new Error(result.message);
+        }
+    } catch (error) {
+        console.error("Password reset failed:", error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        toast({
+            variant: "destructive",
+            title: t('userMenu.resetPassword.errorTitle'),
+            description: errorMessage,
+        });
+    } finally {
+        setIsResetting(false);
+    }
+  }
+
+
+  return (
+    <div className="flex min-h-screen">
+      <div className="absolute top-4 right-4">
+        <LanguageSwitcher />
+      </div>
+      <div className="flex-1 bg-slate-100/50 dark:bg-slate-900/50 p-12 flex flex-col justify-center">
+        <div className="max-w-md">
+          <h1 className="text-4xl font-bold text-slate-900 dark:text-slate-50 mb-4">{t('loginPage.title')}</h1>
+          <p className="text-lg text-slate-600 dark:text-slate-400 mb-8">
+            {t('loginPage.subtitle')}
+          </p>
+          <div className="grid grid-cols-3 gap-6 text-center">
+            <div className="flex flex-col items-center">
+              <FileText className="h-8 w-8 text-primary mb-2" />
+              <h3 className="font-semibold text-slate-800 dark:text-slate-200">{t('loginPage.feature1.title')}</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{t('loginPage.feature1.description')}</p>
+            </div>
+            <div className="flex flex-col items-center">
+              <Clock className="h-8 w-8 text-primary mb-2" />
+              <h3 className="font-semibold text-slate-800 dark:text-slate-200">{t('loginPage.feature2.title')}</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{t('loginPage.feature2.description')}</p>
+            </div>
+            <div className="flex flex-col items-center">
+              <ShieldCheck className="h-8 w-8 text-primary mb-2" />
+              <h3 className="font-semibold text-slate-800 dark:text-slate-200">{t('loginPage.feature3.title')}</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{t('loginPage.feature3.description')}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex-1 flex items-center justify-center p-12 bg-background">
+        <Card className="w-full max-w-md shadow-2xl">
+          <CardHeader className="text-center">
+            <CardTitle className="text-2xl">{t('loginPage.card.title')}</CardTitle>
+            <CardDescription>
+              {t('loginPage.card.description')}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form className="space-y-4 pt-4" onSubmit={handleLogin}>
+              <div className="space-y-2">
+                <Label htmlFor="login-email">{t('loginPage.form.emailLabel')}</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                    id="login-email" 
+                    type="email" 
+                    placeholder={t('loginPage.form.emailPlaceholder')}
+                    required 
+                    className="pl-10" 
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="login-password">{t('loginPage.form.passwordLabel')}</Label>
+                 <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                    id="login-password" 
+                    type={showPassword ? 'text' : 'password'}
+                    required 
+                    className="pl-10 pr-10" 
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground"
+                    onClick={() => setShowPassword(prev => !prev)}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                </div>
+              </div>
+              <Button type="submit" className="w-full" disabled={isLoggingIn}>
+                {isLoggingIn ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <LogIn className="mr-2 h-4 w-4" />
+                )}
+                {isLoggingIn ? "Iniciando sesión..." : t('loginPage.tabs.login')}
+              </Button>
+              <div className="text-center text-sm">
+                <button 
+                  type="button" 
+                  className="underline text-primary hover:text-primary/80 transition-colors"
+                  onClick={() => setResetDialogOpen(true)}
+                >
+                  {t('loginPage.form.forgotPassword')}
+                </button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* Forgot Password Dialog */}
+        <Dialog open={isResetDialogOpen} onOpenChange={setResetDialogOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>{t('userMenu.resetPassword.title')}</DialogTitle>
+              <DialogDescription>{t('userMenu.resetPassword.dialogDescription')}</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2 py-4">
+              <Label htmlFor="reset-email">{t('loginPage.form.emailLabel')}</Label>
+              <Input
+                id="reset-email"
+                type="email"
+                placeholder={t('loginPage.form.emailPlaceholder')}
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+              />
+            </div>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button" variant="secondary">{t('cancel')}</Button>
+              </DialogClose>
+              <Button type="button" onClick={handlePasswordResetRequest} disabled={isResetting}>
+                {isResetting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {t('userMenu.resetPassword.sendLink')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export default function LoginPage() {
+  const { isAuthenticated, isLoading } = useAuth();
+  const router = useRouter();
+
+  // Redirect to dashboard if already authenticated
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.push('/dashboard');
+    }
+  }, [isAuthenticated, isLoading, router]);
+
+  // Show loading while checking auth or if authenticated (redirect in progress)
+  if (isLoading || isAuthenticated) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="flex flex-col items-center space-y-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground">
+            {isAuthenticated ? 'Redirigiendo al dashboard...' : 'Verificando autenticación...'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return <LoginContent />;
+}

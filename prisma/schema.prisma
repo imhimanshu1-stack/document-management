@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id        String     @id @default(uuid())
+  name      String
+  email     String     @unique
+  password  String
+  role      String
+  avatar    String?
+  createdAt DateTime   @default(now())
+  documents Document[]
+}
+
+model Document {
+  id              String   @id @default(uuid())
+  name            String
+  fileName        String
+  trackingId      String?
+  company         String
+  authority       String
+  authorityName   String?
+  deadlineDays    Int?
+  dayType         String?  @default("businessDays")
+  relatedDocument String?
+  dueDate         DateTime
+  status          String
+  uploadedAt      DateTime
+  summary         String?  @db.Text
+  description     String?  @db.Text
+  activities      Json?
+  contestaciones Json?
+  fileContent   String?  @db.LongText
+  userId        String?
+  createdAt     DateTime @default(now())
+  alerts        Alert[]
+  user          User?    @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "Document_userId_fkey")
+}
+
+model Alert {
+  id          String    @id @default(uuid())
+  type        String
+  title       String
+  description String
+  date        DateTime
+  documentId  String?
+  createdAt   DateTime  @default(now())
+  document    Document? @relation(fields: [documentId], references: [id])
+
+  @@index([documentId], map: "Alert_documentId_fkey")
+}
+
+model SmtpSettings {
+  id        String   @id @default(uuid())
+  host      String
+  port      Int
+  secure    Boolean  @default(true)
+  user      String
+  password  String
+  fromEmail String
+  fromName  String
+  testEmail String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

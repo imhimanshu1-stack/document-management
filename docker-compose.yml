@@ -1,0 +1,42 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: taxcontrol-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: taxcontrol
+      MYSQL_USER: taxuser
+      MYSQL_PASSWORD: taxpass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password --max-connections=500
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+      interval: 5s
+      start_period: 30s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: taxcontrol-app
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=mysql://taxuser:taxpass@mysql:3306/taxcontrol
+    volumes:
+      # Mount the documents directory to persist files across container restarts
+      - ./documents:/app/documents
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql_data:

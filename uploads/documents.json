@@ -1,0 +1,28 @@
+[
+  {
+    "id": "DOC6454",
+    "name": "Currículum Vitae - null",
+    "fileName": "Upwork HIMANSHU VERMA _ DevOps Engineer.pdf",
+    "trackingId": "null",
+    "company": "Otra",
+    "authority": "Otro",
+    "uploadedAt": "2025-12-10",
+    "dueDate": "2025-07-11",
+    "status": "Inicializado",
+    "summary": "Este documento es el currículum vitae de Himanshu Verma, un Ingeniero DevOps con más de 3 años de experiencia en el diseño, automatización y operación de infraestructura cloud-native en AWS, Azure y GCP. Se especializa en Terraform, Kubernetes, Docker, CI/CD y monitoreo con Prometheus y Grafana. Sus logros clave incluyen la mejora de la velocidad de despliegue, la reducción del gasto en la nube, el aumento del tiempo de actividad y el fortalecimiento de la respuesta a incidentes. Ha trabajado en empresas como TOPdesk, Hitori Tech Limited y Madhava Raghava LLP. Plan de acción sugerido: Contactar a Himanshu Verma para evaluar su perfil en roles de Ingeniero DevOps, Ingeniero de Plataforma o Arquitecto de Soluciones Cloud. Su experiencia en optimización de costos y mejora de la fiabilidad es relevante.",
+    "description": "这份文件是 Himanshu Verma 的简历，他是一名 DevOps 工程师，拥有超过 3 年在 AWS、Azure 和 GCP 上设计、自动化和运营云原生基础设施的经验。他专注于 Terraform、Kubernetes、Docker、CI/CD 以及使用 Prometheus 和 Grafana 进行监控。他的主要成就包括提高部署速度、降低云支出、增加正常运行时间以及加强事件响应。他曾在 TOPdesk、Hitori Tech Limited 和 Madhava Raghava LLP 等公司工作。建议行动计划：联系 Himanshu Verma，评估他在 DevOps 工程师、平台工程师或云解决方案架构师职位上的资历。他在成本优化和可靠性提升方面的经验非常相关。"
+  },
+  {
+    "id": "DOC8987",
+    "name": "Currículum Vitae (CV) - N/A",
+    "fileName": "HIMANSHU VERMA _ DevOps Engineer.pdf",
+    "trackingId": "N/A",
+    "company": "Otra",
+    "authority": "Otro",
+    "uploadedAt": "2025-12-10",
+    "dueDate": "2026-02-04",
+    "status": "Inicializado",
+    "summary": "Este documento es el currículum vitae de Himanshu Verma, un ingeniero DevOps con más de 3 años de experiencia en infraestructura de nube escalable, automatización CI/CD y entornos orquestados con contenedores en AWS, Azure y plataformas híbridas. Ha logrado reducir los tiempos de despliegue en un 50%, los costos de infraestructura en un 30% y un 99.9% de tiempo de actividad. Sus especialidades incluyen Infraestructura como Código (Terraform), CI/CD, Arquitectura en la Nube, Monitoreo y Observabilidad, y Automatización Scripting. El plan de acción sugerido es contactar a Himanshu Verma para una entrevista, ya que su perfil es altamente relevante para roles de DevOps que requieran experiencia en optimización de costos y eficiencia operativa.",
+    "description": "这份文件是Himanshu Verma的简历，他是一位DevOps工程师，拥有超过3年的可扩展云基础设施、CI/CD自动化和容器编排环境经验，涵盖AWS、Azure和混合平台。他成功地将部署时间缩短了50%，基础设施成本降低了30%，并实现了99.9%的正常运行时间。他的专长包括基础设施即代码（Terraform）、CI/CD、云架构、监控和可观测性以及脚本自动化。建议的行动计划是联系Himanshu Verma进行面试，因为他的个人资料与需要成本优化和运营效率经验的DevOps职位高度相关。"
+  }
+]
