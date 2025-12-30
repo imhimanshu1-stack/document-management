@@ -91,7 +91,7 @@ export type Activity = {
 export default function DocumentDetailsPage() {
   const { t } = useLanguage();
   const { user } = useAuth();
-  const { documents, updateDocument, deleteDocument } = useDocuments();
+  const { documents, updateDocument, deleteDocument, refreshDocuments } = useDocuments();
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
@@ -523,7 +523,10 @@ export default function DocumentDetailsPage() {
       setNewContestacionFile(null);
       setIsAddContestacionOpen(false);
 
-      // Refresh document data
+      // Refresh document data from context
+      await refreshDocuments();
+      
+      // Update local document state
       const docResponse = await fetch(`/api/documents?id=${document.id}`, {
         headers: {
           'Authorization': `Bearer ${sessionStorage.getItem('authToken')}`,
@@ -863,20 +866,31 @@ export default function DocumentDetailsPage() {
             <CardTitle>{t('documentDetails.deadlines.title')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {/* Plazo Otorgado (Granted Term) - Number of days granted by authority */}
             <div className="flex items-start gap-3">
                 <Clock className="h-5 w-5 text-muted-foreground mt-1" />
                 <div>
                     <p className="text-sm text-muted-foreground">{t('documentDetails.deadlines.grantedTerm')}</p>
-                    <p className="font-medium">5 {t('businessDays')}</p>
+                    <p className="font-medium">
+                      {document.deadlineDays ? `${document.deadlineDays} ${document.dayType === 'businessDays' ? t('businessDays') : t('calendarDays')}` : 'No especificado'}
+                    </p>
                 </div>
              </div>
+             
+             {/* Plazo Extraído (Extracted Term) - AI-generated due date, falls back to calculated if not available */}
               <div className="flex items-start gap-3">
                 <CalendarDays className="h-5 w-5 text-muted-foreground mt-1" />
                 <div>
                     <p className="text-sm text-muted-foreground">{t('documentDetails.deadlines.extractedDeadlines')}</p>
-                    <p className="font-medium">2 {t('documentDetails.deadlines.deadlinesIdentified')}</p>
+                    <p className="font-medium">
+                      {document.extractedDueDate 
+                        ? formatDate(document.extractedDueDate) 
+                        : `${formatDate(document.dueDate)} (${t('documentDetails.deadlines.defaultToCalculated')})`}
+                    </p>
                 </div>
              </div>
+             
+             {/* Vencimiento Calculado (Calculated Expiration) - Manual/calculated due date */}
              <div className="flex items-start gap-3">
                 <CalendarDays className="h-5 w-5 text-muted-foreground mt-1" />
                 <div>

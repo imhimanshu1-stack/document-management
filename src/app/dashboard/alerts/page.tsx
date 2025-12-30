@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import {
   Card,
   CardContent,
@@ -24,7 +25,12 @@ import { formatDate } from '@/lib/date-utils';
 export default function AlertsPage() {
   const { t } = useLanguage();
   const { user, isLoading } = useAuth();
-  const { documents } = useDocuments();
+  const { documents, refreshDocuments } = useDocuments();
+
+  // Refresh documents when page loads
+  useEffect(() => {
+    refreshDocuments();
+  }, [refreshDocuments]);
 
   const getIconForType = (type: Alert['type']) => {
     switch (type) {
@@ -113,7 +119,8 @@ export default function AlertsPage() {
     }
     
     // Overdue alerts - check both status AND if past due date
-    if (doc.status === 'Vencido' || daysUntilDue < 0) {
+    // Don't show overdue alerts for completed documents
+    if ((doc.status === 'Vencido' || daysUntilDue < 0) && doc.status !== 'Completado') {
         dynamicAlerts.push({
             id: `overdue-${doc.id}`,
             type: 'overdue',

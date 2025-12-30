@@ -79,6 +79,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     const deadlineDays = Array.isArray(fields.deadlineDays) ? fields.deadlineDays[0] : fields.deadlineDays;
     const dayType = Array.isArray(fields.dayType) ? fields.dayType[0] : fields.dayType;
     const relatedDocument = Array.isArray(fields.relatedDocument) ? fields.relatedDocument[0] : fields.relatedDocument;
+    const extractedDueDate = Array.isArray(fields.extractedDueDate) ? fields.extractedDueDate[0] : fields.extractedDueDate;
     const dueDate = Array.isArray(fields.dueDate) ? fields.dueDate[0] : fields.dueDate;
     const status = Array.isArray(fields.status) ? fields.status[0] : fields.status;
     const uploadedAt = Array.isArray(fields.uploadedAt) ? fields.uploadedAt[0] : fields.uploadedAt;
@@ -119,26 +120,35 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       }
     }
 
-    // Additional check by fileName if no trackingId
-    const existingByFileName = await prisma.document.findFirst({
-      where: { 
-        fileName: fileName || uploadedFile.originalFilename || 'unknown',
-        uploadedAt: new Date(uploadedAt || new Date())
-      },
-    });
-
-    if (existingByFileName) {
-      // Delete the uploaded file since it's a duplicate
-      await fs.unlink(uploadedFile.filepath);
-      return res.status(409).json({ 
-        error: 'Duplicate document',
-        message: `A document with the same filename "${fileName}" already exists.`,
-        existingDocument: {
-          id: existingByFileName.id,
-          name: existingByFileName.name,
-          fileName: existingByFileName.fileName,
-        }
+    // Additional check by fileName if no trackingId (check same day uploads)
+    if (uploadedAt) {
+      const uploadDate = new Date(`${uploadedAt}T00:00:00`);
+      const startOfDay = new Date(uploadDate.getFullYear(), uploadDate.getMonth(), uploadDate.getDate(), 0, 0, 0);
+      const endOfDay = new Date(uploadDate.getFullYear(), uploadDate.getMonth(), uploadDate.getDate(), 23, 59, 59);
+      
+      const existingByFileName = await prisma.document.findFirst({
+        where: { 
+          fileName: fileName || uploadedFile.originalFilename || 'unknown',
+          uploadedAt: {
+            gte: startOfDay,
+            lte: endOfDay
+          }
+        },
       });
+
+      if (existingByFileName) {
+        // Delete the uploaded file since it's a duplicate
+        await fs.unlink(uploadedFile.filepath);
+        return res.status(409).json({ 
+          error: 'Duplicate document',
+          message: `A document with the same filename "${fileName}" already exists for this date.`,
+          existingDocument: {
+            id: existingByFileName.id,
+            name: existingByFileName.name,
+            fileName: existingByFileName.fileName,
+          }
+        });
+      }
     }
 
     // Store relative path for portability
@@ -160,15 +170,16 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       deadlineDays: deadlineDays ? parseInt(deadlineDays) : null,
       dayType: dayType || 'businessDays',
       relatedDocument: relatedDocument || null,
-      dueDate: new Date(dueDate || new Date()),
+      extractedDueDate: extractedDueDate ? new Date(`${extractedDueDate}T00:00:00`) : null,
+      dueDate: dueDate ? new Date(`${dueDate}T00:00:00`) : new Date(),
       status: status || 'Inicializado',
-      uploadedAt: new Date(uploadedAt || new Date()),
+      uploadedAt: uploadedAt ? new Date(`${uploadedAt}T00:00:00`) : new Date(),
       summary: summary || null,
       description: description || null,
       activities: activities ? JSON.parse(activities) : null,
       contestaciones: contestaciones ? JSON.parse(contestaciones) : null,
       fileContent: relativePath, // Store file path instead of base64
-      userId: (req.user as any)?.id || null,
+      userId: req.user?.userId || null,
     };
 
     const newDoc = await prisma.document.create({ data: documentData });

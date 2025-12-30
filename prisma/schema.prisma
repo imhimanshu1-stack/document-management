@@ -18,28 +18,29 @@ model User {
 }
 
 model Document {
-  id              String   @id @default(uuid())
-  name            String
-  fileName        String
-  trackingId      String?
-  company         String
-  authority       String
-  authorityName   String?
-  deadlineDays    Int?
-  dayType         String?  @default("businessDays")
-  relatedDocument String?
-  dueDate         DateTime
-  status          String
-  uploadedAt      DateTime
-  summary         String?  @db.Text
-  description     String?  @db.Text
-  activities      Json?
-  contestaciones Json?
-  fileContent   String?  @db.LongText
-  userId        String?
-  createdAt     DateTime @default(now())
-  alerts        Alert[]
-  user          User?    @relation(fields: [userId], references: [id])
+  id               String    @id @default(uuid())
+  name             String
+  fileName         String
+  trackingId       String?
+  company          String
+  authority        String
+  authorityName    String?
+  deadlineDays     Int?
+  dayType          String?   @default("businessDays")
+  relatedDocument  String?
+  extractedDueDate DateTime?
+  dueDate          DateTime
+  status           String
+  uploadedAt       DateTime
+  summary          String?   @db.Text
+  description      String?   @db.Text
+  activities       Json?
+  contestaciones   Json?
+  fileContent      String?   @db.LongText
+  userId           String?
+  createdAt        DateTime  @default(now())
+  alerts           Alert[]
+  user             User?     @relation(fields: [userId], references: [id])
 
   @@index([userId], map: "Document_userId_fkey")
 }

@@ -46,6 +46,11 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
         if (!document) {
           return res.status(404).json({ error: 'Document not found' });
         }
+        console.log('GET single document - contestaciones:', {
+          documentId: id,
+          contestacionesType: typeof document.contestaciones,
+          contestacionesValue: document.contestaciones
+        });
         res.status(200).json(document);
       } else {
         // Get all documents WITHOUT file content for performance
@@ -66,6 +71,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
               deadlineDays: true,
               dayType: true,
               relatedDocument: true,
+              extractedDueDate: true,
               dueDate: true,
               status: true,
               uploadedAt: true,
@@ -125,9 +131,9 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
         trackingId: req.body.trackingId || null,
         company: req.body.company,
         authority: req.body.authority,
-        dueDate: new Date(req.body.dueDate),
+        dueDate: new Date(`${req.body.dueDate}T00:00:00`),
         status: req.body.status,
-        uploadedAt: new Date(req.body.uploadedAt),
+        uploadedAt: new Date(`${req.body.uploadedAt}T00:00:00`),
         summary: req.body.summary || null,
         description: req.body.description || null,
         activities: req.body.activities || null,
@@ -164,9 +170,30 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       if (updates.deadlineDays !== undefined) updateData.deadlineDays = updates.deadlineDays;
       if (updates.dayType !== undefined) updateData.dayType = updates.dayType;
       if (updates.relatedDocument !== undefined) updateData.relatedDocument = updates.relatedDocument;
-      if (updates.dueDate !== undefined) updateData.dueDate = new Date(updates.dueDate);
+      if (updates.extractedDueDate !== undefined) {
+        updateData.extractedDueDate = updates.extractedDueDate 
+          ? (updates.extractedDueDate instanceof Date 
+              ? updates.extractedDueDate 
+              : new Date(`${updates.extractedDueDate}T00:00:00`))
+          : null;
+      }
+      if (updates.dueDate !== undefined) {
+        const parsedDate = updates.dueDate instanceof Date 
+          ? updates.dueDate 
+          : new Date(`${updates.dueDate}T00:00:00`);
+        if (!isNaN(parsedDate.getTime())) {
+          updateData.dueDate = parsedDate;
+        }
+      }
       if (updates.status !== undefined) updateData.status = updates.status;
-      if (updates.uploadedAt !== undefined) updateData.uploadedAt = new Date(updates.uploadedAt);
+      if (updates.uploadedAt !== undefined) {
+        const parsedDate = updates.uploadedAt instanceof Date 
+          ? updates.uploadedAt 
+          : new Date(`${updates.uploadedAt}T00:00:00`);
+        if (!isNaN(parsedDate.getTime())) {
+          updateData.uploadedAt = parsedDate;
+        }
+      }
       if (updates.summary !== undefined) updateData.summary = updates.summary;
       if (updates.description !== undefined) updateData.description = updates.description;
       if (updates.activities !== undefined) updateData.activities = updates.activities;

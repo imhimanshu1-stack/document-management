@@ -19,24 +19,6 @@ services:
       retries: 10
       interval: 5s
       start_period: 30s
-
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: taxcontrol-app
-    restart: always
-    ports:
-      - "3000:3000"
-    environment:
-      - NODE_ENV=production
-      - DATABASE_URL=mysql://taxuser:taxpass@mysql:3306/taxcontrol
-    volumes:
-      # Mount the documents directory to persist files across container restarts
-      - ./documents:/app/documents
-    depends_on:
-      mysql:
-        condition: service_healthy
-
+      
 volumes:
   mysql_data:

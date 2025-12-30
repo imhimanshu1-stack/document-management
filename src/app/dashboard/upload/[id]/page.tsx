@@ -46,6 +46,7 @@ const formSchema = (t: (key: string) => string) => z.object({
   }),
   deadlineDays: z.string().optional(),
   dayType: z.string().optional(),
+  dueDate: z.date().optional(),
   trackingId: z.string().min(1, t('uploadPage.validations.trackingIdRequired')),
   documentTitle: z.string().min(1, t('uploadPage.validations.documentTitleRequired')),
   relatedDocument: z.string().optional(),
@@ -104,8 +105,8 @@ export default function EditDocumentPage() {
         company: document.company,
         trackingId: document.trackingId,
         deadlineDays: document.deadlineDays,
-        dayType: document.dayType,
         dueDate: document.dueDate,
+        dayType: document.dayType,
         uploadedAt: document.uploadedAt
       });
       
@@ -116,6 +117,7 @@ export default function EditDocumentPage() {
         notificationDate: document.uploadedAt ? parseISO(document.uploadedAt) : new Date(),
         deadlineDays: document.deadlineDays ? String(document.deadlineDays) : '',
         dayType: document.dayType || 'businessDays',
+        dueDate: document.dueDate ? parseISO(document.dueDate) : undefined,
         trackingId: document.trackingId || '',
         documentTitle: document.name || '',
         relatedDocument: document.relatedDocument || '',
@@ -182,13 +184,19 @@ export default function EditDocumentPage() {
 
       const notificationDate = values.notificationDate || parseISO(document.uploadedAt);
 
-      if (values.deadlineDays && deadlineDays > 0) {
+      // Use the directly provided due date if available, otherwise calculate it
+      if (values.dueDate) {
+          // User has explicitly set a due date, use it
+          dueDate = values.dueDate;
+      } else if (values.deadlineDays && deadlineDays > 0) {
+          // Calculate due date from notification date + deadline days
           if (values.dayType === 'businessDays') {
               dueDate = addBusinessDays(notificationDate, deadlineDays);
           } else {
               dueDate = addDays(notificationDate, deadlineDays);
           }
       } else {
+          // Keep the existing due date
           dueDate = parseISO(document.dueDate);
       }
 
@@ -421,21 +429,52 @@ export default function EditDocumentPage() {
                             </FormItem>
                           )}
                     />
+                    <FormField
+                        control={form.control}
+                        name="dueDate"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-col">
+                              <FormLabel>Fecha de Vencimiento</FormLabel>
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <FormControl>
+                                    <Button
+                                      variant={"outline"}
+                                      className={cn(
+                                        "w-full pl-3 text-left font-normal",
+                                        !field.value && "text-muted-foreground"
+                                      )}
+                                      disabled={isProcessing}
+                                    >
+                                      {field.value ? (
+                                        format(field.value, "PPP")
+                                      ) : (
+                                        <span>Seleccionar fecha</span>
+                                      )}
+                                      <CalendarIcon className="w-4 h-4 ml-auto opacity-50" />
+                                    </Button>
+                                  </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                  <Calendar
+                                    mode="single"
+                                    selected={field.value}
+                                    onSelect={field.onChange}
+                                    disabled={isProcessing}
+                                    initialFocus
+                                  />
+                                </PopoverContent>
+                              </Popover>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                    />
                 </div>
 
-                {/* Display current expiration date */}
+                {/* Info about due date calculation */}
                 <div className="p-4 rounded-lg border bg-muted/50">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium">Fecha de Vencimiento Actual</p>
-                      <p className="text-lg font-semibold text-primary">
-                        {format(parseISO(document.dueDate), 'PPP')}
-                      </p>
-                    </div>
-                    <CalendarIcon className="h-5 w-5 text-muted-foreground" />
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Para cambiar la fecha de vencimiento, ingresa los "Días de Plazo" arriba
+                  <p className="text-xs text-muted-foreground">
+                    💡 <strong>Nota:</strong> Puedes establecer la fecha de vencimiento manualmente usando el campo de arriba, o dejarla vacía para que se calcule automáticamente desde la fecha de notificación + días de plazo.
                   </p>
                 </div>
 
@@ -472,9 +511,17 @@ export default function EditDocumentPage() {
                     control={form.control}
                     name="relatedDocument"
                     render={({ field }) => {
-                      // Get last 30 documents, excluding the current one
+                      // Get documents from last 30 days, sorted by most recent, excluding the current one
+                      const thirtyDaysAgo = new Date();
+                      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+                      
                       const recentDocs = documents
-                        .filter(doc => doc.id !== document.id)
+                        .filter(doc => {
+                          if (doc.id === document.id) return false;
+                          const uploadDate = new Date(doc.uploadedAt);
+                          return uploadDate >= thirtyDaysAgo;
+                        })
+                        .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())
                         .slice(0, 30);
                       
                       return (
@@ -499,7 +546,7 @@ export default function EditDocumentPage() {
                             </div>
                           </FormControl>
                           <p className="text-sm text-muted-foreground">
-                            Selecciona de los últimos 30 documentos o escribe manualmente
+                            Selecciona de los últimos 30 días o escribe manualmente
                           </p>
                           <FormMessage />
                         </FormItem>

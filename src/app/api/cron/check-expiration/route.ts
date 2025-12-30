@@ -48,13 +48,14 @@ export async function GET(request: Request) {
     console.log('🕐 Checking expiration. Today is:', today.toISOString());
 
     // 1. Find and update expired documents (documents where due date has passed)
+    // Don't update documents that are already completed
     const expiredDocs = await prisma.document.updateMany({
       where: {
         dueDate: {
           lt: today // Due date is BEFORE today (expired yesterday or earlier)
         },
         status: {
-          not: 'Vencido'
+          notIn: ['Vencido', 'Completado'] // Don't update if already overdue or completed
         }
       },
       data: {
@@ -82,7 +83,7 @@ export async function GET(request: Request) {
     const upcomingDocuments = await prisma.document.findMany({
       where: {
         status: {
-          not: 'Vencido'
+          notIn: ['Vencido', 'Completado'] // Exclude overdue and completed documents
         },
         dueDate: {
           gte: today,

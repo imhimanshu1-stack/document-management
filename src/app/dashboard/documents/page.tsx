@@ -72,7 +72,7 @@ export default function DocumentsPage() {
   const router = useRouter();
   const { user } = useAuth();
   const { toast } = useToast();
-  const { documents, deleteDocument } = useDocuments();
+  const { documents, deleteDocument, refreshDocuments } = useDocuments();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [companyFilter, setCompanyFilter] = useState('all');
@@ -83,6 +83,11 @@ export default function DocumentsPage() {
 
   const isReader = user?.role === 'Lector';
   const isOperator = user?.role === 'Operator';
+
+  // Refresh documents when page loads
+  useEffect(() => {
+    refreshDocuments();
+  }, [refreshDocuments]);
 
   useEffect(() => {
     let result = documents;

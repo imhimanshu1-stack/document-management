@@ -136,15 +136,25 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     // Add new contestacion to array
     const updatedContestaciones = [...existingContestaciones, newContestacion];
 
+    console.log('Updating document with contestaciones:', {
+      documentId,
+      existingCount: existingContestaciones.length,
+      newCount: updatedContestaciones.length,
+      updatedArray: updatedContestaciones
+    });
+
     // Update document with new contestaciones
-    await prisma.document.update({
+    const updatedDocument = await prisma.document.update({
       where: { id: documentId },
       data: {
-        contestaciones: JSON.parse(JSON.stringify(updatedContestaciones)),
+        contestaciones: updatedContestaciones,
       },
     });
 
-    console.log(`✅ Contestación uploaded: ${filePath || 'no file'}`);
+    console.log(`✅ Contestación uploaded and saved to database:`, {
+      filePath: filePath || 'no file',
+      savedContestaciones: updatedDocument.contestaciones
+    });
 
     res.status(201).json({
       success: true,

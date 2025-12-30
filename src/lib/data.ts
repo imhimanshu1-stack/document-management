@@ -23,6 +23,7 @@ export type Document = {
   deadlineDays?: number;
   dayType?: 'businessDays' | 'calendarDays';
   relatedDocument?: string;
+  extractedDueDate?: string; // AI-extracted due date
   dueDate: string;
   status: 'Inicializado' | 'En progreso' | 'Completado' | 'Vencido';
   uploadedAt: string;

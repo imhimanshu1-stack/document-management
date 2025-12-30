@@ -283,9 +283,10 @@ export const translations = {
       deadlines: {
         title: 'Información de Plazos',
         grantedTerm: 'Plazo otorgado',
-        extractedDeadlines: 'Plazos extraídos',
+        extractedDeadlines: 'Plazo extraído',
         deadlinesIdentified: 'plazos identificados',
         calculatedDueDate: 'Vencimiento calculado',
+        defaultToCalculated: 'por defecto',
       },
       aiSummary: {
         title: 'Resumen del Documento (IA)',

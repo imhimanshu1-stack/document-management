@@ -49,7 +49,7 @@ import { useToast } from '@/hooks/use-toast';
 export default function DashboardPage() {
   const { t } = useLanguage();
   const { user } = useAuth();
-  const { documents } = useDocuments();
+  const { documents, refreshDocuments } = useDocuments();
   const { toast } = useToast();
 
   const [companyFilter, setCompanyFilter] = useState('all');
@@ -58,6 +58,11 @@ export default function DashboardPage() {
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [endDate, setEndDate] = useState<Date | undefined>();
   const [dueDateFilter, setDueDateFilter] = useState<Date | undefined>();
+
+  // Refresh documents when page loads
+  useEffect(() => {
+    refreshDocuments();
+  }, [refreshDocuments]);
 
   const areFiltersActive =
     companyFilter !== 'all' ||

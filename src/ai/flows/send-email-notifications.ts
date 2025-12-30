@@ -79,7 +79,8 @@ const sendEmailNotificationsFlow = ai.defineFlow(
           const dueDate = new Date(doc.dueDate);
           const daysUntilDue = differenceInDays(dueDate, today);
 
-          if (doc.status === 'Vencido') {
+          // Don't include completed documents in overdue notifications
+          if (doc.status === 'Vencido' && doc.status !== 'Completado') {
               overdueDocuments.push(doc);
           } else if (daysUntilDue === 7 || daysUntilDue === 3 || daysUntilDue === 1) {
               upcomingDocuments.push({ doc, days: daysUntilDue });

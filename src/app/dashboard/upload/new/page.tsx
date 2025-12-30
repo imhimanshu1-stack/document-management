@@ -60,11 +60,12 @@ export default function UploadPage() {
   const { user, token } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
-  const { addDocument } = useDocuments();
+  const { addDocument, refreshDocuments, documents } = useDocuments();
   const [file, setFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string>('');
   const [aiProcessingEnabled, setAiProcessingEnabled] = useState(true);
+  const [aiExtractedDueDate, setAiExtractedDueDate] = useState<Date | null>(null);
   const mountedRef = useRef(true);
 
   const isReader = user?.role === 'Lector';
@@ -264,6 +265,7 @@ export default function UploadPage() {
             if (metadata.possibleDueDates.length > 0) {
               const firstDate = new Date(metadata.possibleDueDates[0]);
               if (!isNaN(firstDate.getTime())) {
+                setAiExtractedDueDate(firstDate);
                 form.setValue('notificationDate', firstDate);
               }
             }
@@ -369,7 +371,10 @@ export default function UploadPage() {
   formData.append('deadlineDays', deadlineDays.toString());
   formData.append('dayType', values.dayType || 'businessDays');
   formData.append('relatedDocument', values.relatedDocument || '');
-  formData.append('uploadedAt', format(new Date(), 'yyyy-MM-dd'));
+  formData.append('uploadedAt', format(values.notificationDate, 'yyyy-MM-dd'));
+  if (aiExtractedDueDate) {
+    formData.append('extractedDueDate', format(aiExtractedDueDate, 'yyyy-MM-dd'));
+  }
   formData.append('dueDate', format(dueDate, 'yyyy-MM-dd'));
   formData.append('status', documentStatus);
   formData.append('summary', values.summary || '');
@@ -433,6 +438,9 @@ export default function UploadPage() {
     console.log('Document uploaded successfully:', result);
     setUploadProgress('¡Documento guardado exitosamente!');
     
+    // Refresh the documents list to show the new document
+    await refreshDocuments();
+    
     // Only update state and navigate if component is still mounted
     if (mountedRef.current) {
       // Reset form state immediately to prevent state conflicts
@@ -445,12 +453,8 @@ export default function UploadPage() {
         description: `${t('uploadPage.toasts.documentProcessedDescription')} "${values.documentTitle}".`,
       });
       
-      // Small delay to show success message before navigation
-      setTimeout(() => {
-        if (mountedRef.current) {
-          router.push('/dashboard/documents');
-        }
-      }, 500);
+      // Navigate to documents page - data is already refreshed
+      router.push('/dashboard/documents');
     }
     
   } catch (error) {
@@ -463,22 +467,6 @@ export default function UploadPage() {
       description: error instanceof Error ? error.message : "Failed to save the document. Please try again.",
     });
     return;
-  }
-  
-  // Only update state and navigate if component is still mounted
-  if (mountedRef.current) {
-    // Reset form state immediately to prevent state conflicts
-    setFile(null);
-    form.reset();
-    
-    // Show success toast and navigate safely
-    toast({
-      title: t('uploadPage.toasts.documentProcessedTitle'),
-      description: `${t('uploadPage.toasts.documentProcessedDescription')} "${values.documentTitle}".`,
-    });
-    
-    // Navigate immediately without dangerous setTimeout or toast manipulation
-    router.push('/dashboard/documents');
   }
   }
 
@@ -833,23 +821,47 @@ export default function UploadPage() {
                 <FormField
                     control={form.control}
                     name="relatedDocument"
-                    render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>{t('uploadPage.form.relatedDocument')}</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value} disabled={isProcessing}>
-                        <FormControl>
-                            <SelectTrigger>
-                            <SelectValue placeholder={t('uploadPage.form.noRelatedDocument')} />
-                            </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                            <SelectItem value="doc1">DOC001 - Declaración IVA</SelectItem>
-                            <SelectItem value="doc2">DOC002 - Permiso de Operación</SelectItem>
-                        </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                    )}
+                    render={({ field }) => {
+                      // Get documents from last 30 days, sorted by most recent
+                      const thirtyDaysAgo = new Date();
+                      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+                      
+                      const recentDocs = documents
+                        .filter(doc => {
+                          const uploadDate = new Date(doc.uploadedAt);
+                          return uploadDate >= thirtyDaysAgo;
+                        })
+                        .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())
+                        .slice(0, 30);
+                      
+                      return (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>{t('uploadPage.form.relatedDocument')}</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Input
+                                placeholder={t('uploadPage.form.noRelatedDocument')}
+                                value={field.value || ''}
+                                onChange={(e) => field.onChange(e.target.value)}
+                                disabled={isProcessing}
+                                list="documents-list-new"
+                              />
+                              <datalist id="documents-list-new">
+                                {recentDocs.map((doc) => (
+                                  <option key={doc.id} value={`${doc.trackingId || doc.name}`}>
+                                    {doc.name} - {doc.company}
+                                  </option>
+                                ))}
+                              </datalist>
+                            </div>
+                          </FormControl>
+                          <p className="text-sm text-muted-foreground">
+                            Selecciona de los últimos 30 días o escribe manualmente
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }}
                 />
                 
                  <FormField
